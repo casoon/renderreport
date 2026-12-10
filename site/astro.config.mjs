@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [
     casoonPages({
       name: 'renderreport',
+      casoon: { path: '/tool-engineering/', label: 'Tool Engineering' },
       tagline: 'PDF reports from data',
       description:
         'Data-driven PDF reports from components and theme tokens, rendered by an embedded Typst engine. Rust library, CLI, npm package and Wasm.',

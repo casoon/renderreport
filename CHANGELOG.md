@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.27.0).
+- **Pages:** the footer links the matching CASOON service page.
 - **Links:** `homepage` in `Cargo.toml`, the README and the link in the footer of the Wasm demo PDFs point to the project site on GitHub Pages; the former product website is gone.
 
 
