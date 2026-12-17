@@ -147,3 +147,7 @@ path = "examples/data_analysis_demo.rs"
 [[example]]
 name = "text_formatting_demo"
 path = "examples/text_formatting_demo.rs"
+
+# The profile dist builds release binaries with.
+[profile.dist]
+inherits = "release"

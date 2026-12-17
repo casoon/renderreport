@@ -21,8 +21,8 @@ function getPlatformTarget() {
 
   const targets = {
     "darwin-arm64": "aarch64-apple-darwin",
-    "linux-x64": "x86_64-unknown-linux-gnu",
-    "linux-arm64": "aarch64-unknown-linux-gnu",
+    "linux-x64": "x86_64-unknown-linux-musl",
+    "linux-arm64": "aarch64-unknown-linux-musl",
     "win32-x64": "x86_64-pc-windows-msvc",
     "win32-arm64": "aarch64-pc-windows-msvc",
   };
@@ -43,9 +43,8 @@ function getBinaryName() {
   return process.platform === "win32" ? `${PACKAGE}.exe` : PACKAGE;
 }
 
-function getDownloadUrl(target) {
-  const ext = process.platform === "win32" ? ".zip" : ".tar.gz";
-  return `https://github.com/${REPO}/releases/download/v${VERSION}/${PACKAGE}-v${VERSION}-${target}${ext}`;
+function getReleaseUrl(file) {
+  return `https://github.com/${REPO}/releases/download/v${VERSION}/${file}`;
 }
 
 async function download(url, dest) {
@@ -133,7 +132,8 @@ function verifySha256(filePath, checksumContent, archiveFilename) {
 
   const lines = checksumContent.toString("utf-8").trim().split("\n");
   for (const line of lines) {
-    const match = line.match(/^([0-9a-f]{64})\s+(.+)$/);
+    // `<hash>  <file>` or, as in the release's sha256.sum, `<hash> *<file>`
+    const match = line.match(/^([0-9a-f]{64})\s+\*?(.+)$/);
     if (match && match[2].trim() === archiveFilename) {
       const expectedHash = match[1];
       if (actualHash !== expectedHash) {
@@ -149,8 +149,8 @@ function verifySha256(filePath, checksumContent, archiveFilename) {
     }
   }
 
-  console.warn(
-    `  Warning: SHA256 checksum not found for ${archiveFilename} — skipping verification.`
+  throw new Error(
+    `SHA256 checksum for ${archiveFilename} not found in the release's sha256.sum. Aborting install.`
   );
 }
 
@@ -184,9 +184,11 @@ async function main() {
     }
   }
 
-  const url = getDownloadUrl(target);
   const archiveExt = process.platform === "win32" ? ".zip" : ".tar.gz";
-  const archiveFilename = `${PACKAGE}-v${VERSION}-${target}${archiveExt}`;
+  // Release archives (built by dist) hold a folder `renderreport-<target>/` with the binary.
+  const archiveFolder = `${PACKAGE}-${target}`;
+  const archiveFilename = `${archiveFolder}${archiveExt}`;
+  const url = getReleaseUrl(archiveFilename);
   const archivePath = path.join(binDir, `download${archiveExt}`);
 
   console.log(`Downloading ${PACKAGE} v${VERSION} for ${target}...`);
@@ -195,20 +197,13 @@ async function main() {
   try {
     await download(url, archivePath);
 
-    // Verify SHA256 checksum
-    const checksumUrl = `${url}.sha256`;
+    // Verify against the sha256.sum of the same release before extracting anything
     try {
-      const checksumData = await downloadToBuffer(checksumUrl);
+      const checksumData = await downloadToBuffer(getReleaseUrl("sha256.sum"));
       verifySha256(archivePath, checksumData, archiveFilename);
     } catch (checksumErr) {
-      if (checksumErr.message.includes("SHA256 mismatch")) {
-        fs.unlinkSync(archivePath);
-        throw checksumErr;
-      }
-      console.warn(
-        `  Warning: Could not download checksum file: ${checksumErr.message}`
-      );
-      console.warn("  Skipping SHA256 verification.");
+      fs.unlinkSync(archivePath);
+      throw checksumErr;
     }
 
     // Extract
@@ -222,6 +217,11 @@ async function main() {
         stdio: "inherit",
       });
     }
+
+    // Move the binary out of the archive's folder
+    const extracted = path.join(binDir, archiveFolder);
+    fs.renameSync(path.join(extracted, binaryName), binaryPath);
+    fs.rmSync(extracted, { recursive: true, force: true });
 
     // Ensure binary is executable
     if (process.platform !== "win32") {

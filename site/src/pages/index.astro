@@ -50,7 +50,8 @@ fn main() -> renderreport::Result<()> {
     <Install
       commands={[
         { label: 'cargo', command: 'cargo add renderreport' },
-        { label: 'cli', command: 'curl -fsSL https://raw.githubusercontent.com/casoon/renderreport/main/install.sh | sh' },
+        { label: 'cli', command: "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/casoon/renderreport/releases/latest/download/renderreport-installer.sh | sh" },
+        { label: 'Windows', command: 'powershell -ExecutionPolicy Bypass -c "irm https://github.com/casoon/renderreport/releases/latest/download/renderreport-installer.ps1 | iex"' },
         { label: 'npm', command: 'npm install @casoon/renderreport' },
       ]}
     />
