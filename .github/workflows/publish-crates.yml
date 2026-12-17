@@ -1,0 +1,38 @@
+name: Publish crate
+
+# Publishes renderreport to crates.io via Trusted Publishing: the job exchanges a GitHub
+# OIDC token for a short-lived crates.io token, so no registry token is stored. It runs in
+# the `crates-io` environment, whose required reviewer has to approve it — approve once the
+# GitHub Release from release.yml is out, because a publish cannot be undone.
+#
+# Binaries, installers and the GitHub Release come from release.yml, which dist generates;
+# this workflow is kept apart so that file stays untouched.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the crate version
+        run: |
+          v=$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1)
+          test "${GITHUB_REF_NAME#v}" = "$v"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - name: Publish
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

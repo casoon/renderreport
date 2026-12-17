@@ -1,0 +1,55 @@
+name: Publish npm
+
+# Publishes @casoon/renderreport to npm via Trusted Publishing (with provenance). The
+# package downloads the binary from the GitHub Release of the same version on install, so
+# the job waits until that release exists. It runs in the `npm` environment, whose required
+# reviewer has to approve it.
+#
+# Binaries, installers and the GitHub Release come from release.yml, which dist generates;
+# this workflow is kept apart so that file stays untouched.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: npm/renderreport
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the package version
+        run: |
+          v=$(node -p 'require("./package.json").version')
+          test "${GITHUB_REF_NAME#v}" = "$v"
+      - name: Wait for the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 50); do
+            if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets \
+                 --jq '.assets[].name' | grep -qx sha256.sum; then
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "No GitHub Release with sha256.sum for $GITHUB_REF_NAME" >&2
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Update npm (Trusted Publishing needs >= 11.5)
+        run: npm install -g npm@latest
+      - name: Publish
+        run: npm publish --access public

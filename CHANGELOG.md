@@ -6,7 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **CLI:** installers for macOS and Linux (shell) and Windows (PowerShell) in every release; they verify the SHA-256 checksum and install into `~/.local/bin`. Details: [Installation](https://casoon.github.io/renderreport/docs/getting-started/installation/).
+- **Releases:** a CycloneDX SBOM (`renderreport.cdx.xml`), binaries built with `cargo auditable`, and signed build provenance for every release file including the installers and the component catalog.
+
 ### Changed
+
+- **Releases:** releases are built by dist; the archives are named `renderreport-<target>.tar.gz` (`.zip` on Windows) without the version and hold a folder `renderreport-<target>/`, the Linux builds are static (musl), and the combined checksum file is `sha256.sum` instead of `SHA256SUMS`. `install.sh` hands over to the release installer, which installs into `~/.local/bin` instead of `/usr/local/bin`; `RENDERREPORT_INSTALL_DIR` and `VERSION` still work.
+- **npm:** the package downloads the new archive names and refuses to install when the archive is missing from the release's `sha256.sum`.
 
 - **Pages:** the project site uses the current shared theme (0.27.0).
 - **Pages:** the footer links the matching CASOON service page.

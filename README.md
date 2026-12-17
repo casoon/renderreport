@@ -88,22 +88,30 @@ renderreport = "0.7"
 
 ### CLI
 
+On macOS (Apple Silicon) or Linux (x64 and arm64):
+
 ```sh
-curl -fsSL https://raw.githubusercontent.com/casoon/renderreport/main/install.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/casoon/renderreport/releases/latest/download/renderreport-installer.sh | sh
 ```
 
-Downloads the archive for your platform from the latest release, verifies it against the
-published `.sha256` file and installs the binary to `/usr/local/bin`. Set
-`RENDERREPORT_INSTALL_DIR` to install elsewhere, or `VERSION` to pin a release. On Windows, take
-the `.zip` from the [releases page](https://github.com/casoon/renderreport/releases).
+On Windows (x64 and arm64), in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/casoon/renderreport/releases/latest/download/renderreport-installer.ps1 | iex"
+```
+
+Both installers verify the SHA-256 checksum and put `renderreport` into `~/.local/bin`, adding
+that directory to `PATH` if it is missing. Set `RENDERREPORT_UNMANAGED_INSTALL=<dir>` to install
+into another directory without touching `PATH`. To pin a release, replace `latest/download` with
+`download/vX.Y.Z`. `npm install @casoon/renderreport` gets the same binary.
 
 Official binaries come only from the GitHub releases of `casoon/renderreport` — built there by
-the release workflow, never on a developer machine. The npm package is published from the same
-workflow. To verify a download by hand, check the hash and the signed build provenance:
+the release workflow, never on a developer machine. Each release lists the SHA-256 of every file
+in `sha256.sum` and carries signed build provenance. To verify a download by hand:
 
 ```sh
-shasum -a 256 -c renderreport-v<version>-<target>.tar.gz.sha256
-gh attestation verify renderreport-v<version>-<target>.tar.gz --repo casoon/renderreport
+shasum -a 256 -c renderreport-aarch64-apple-darwin.tar.gz.sha256
+gh attestation verify renderreport-aarch64-apple-darwin.tar.gz --repo casoon/renderreport
 ```
 
 ## Documentation
